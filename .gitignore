@@ -1,0 +1,10 @@
+.claude
+.venv
+__pycache__/
+*.pyc
+.idea/
+.DS_Store
+*.log
+*.env
+CLAUDE.md
+PLAN.md
