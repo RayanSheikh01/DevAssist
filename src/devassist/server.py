@@ -2,6 +2,7 @@ from mcp.server.fastmcp import FastMCP
 
 from devassist.config import settings
 from devassist.tools.files import list_directory_impl, read_file_impl
+from devassist.tools.shell import execute_shell_impl
 
 mcp = FastMCP("devassist")
 
@@ -26,3 +27,17 @@ def read_file(
 def list_directory(path: str = ".", include_hidden: bool = False) -> dict:
     """List one directory's immediate children inside the project root."""
     return list_directory_impl(path, include_hidden, settings.project_root)
+
+@mcp.tool()
+def execute_shell(
+    command: str,
+    timeout_seconds: int = 30,
+    cwd: str = ".",
+) -> dict:
+    """Run a shell command in the project root and capture its output.
+
+    Returns {exit_code, stdout, stderr, duration_ms, truncated}. Raises
+    CommandNotAllowed if the command's first token is not on the allowlist.
+    On timeout the process is killed and exit_code is -1.
+    """
+    return execute_shell_impl(command, timeout_seconds=timeout_seconds, cwd=cwd)
