@@ -1,6 +1,9 @@
 import os
+from dotenv import load_dotenv
 from pathlib import Path
 
+
+load_dotenv()  # Load environment variables from .env file if it exists
 
 def _default_root() -> Path:
     # src/devassist/config.py -> project root is two parents up from src/
@@ -24,6 +27,9 @@ class Settings:
         "PATHEXT": os.environ.get("PATHEXT", ""),
         "PYTHONIOENCODING": "utf-8",
     }
+    tavily_api_key: str | None = os.environ.get("TAVILY_API_KEY")
+    duckduckgo_fallback: bool = os.environ.get("DUCKDUCKGO_FALLBACK", "true").lower() in ("1", "true", "yes")
+    web_search_timeout_seconds: int = 10
 
 
 

@@ -2,6 +2,7 @@ from mcp.server.fastmcp import FastMCP
 
 from devassist.config import settings
 from devassist.tools.files import list_directory_impl, read_file_impl
+from devassist.tools.search import web_search_impl
 from devassist.tools.shell import execute_shell_impl
 
 mcp = FastMCP("devassist")
@@ -41,3 +42,10 @@ def execute_shell(
     On timeout the process is killed and exit_code is -1.
     """
     return execute_shell_impl(command, timeout_seconds=timeout_seconds, cwd=cwd)
+
+
+@mcp.tool()
+def web_search(query: str, timeout_seconds: int = 10) -> dict:
+    """Perform a web search for the query and return structured results."""
+    # Placeholder implementation - to be implemented in the future
+    return web_search_impl(query, timeout_seconds=timeout_seconds)
