@@ -1,35 +1,52 @@
-from pathlib import Path
 import logging
+import os
 from logging.handlers import RotatingFileHandler
-import sys
-import tempfile
+from pathlib import Path
+
+
+def _default_log_dir() -> Path:
+    env_override = os.environ.get("DEVASSIST_LOG_DIR")
+    if env_override:
+        return Path(env_override)
+    if os.name == "nt":
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        if local_app_data:
+            return Path(local_app_data) / "DevAssist" / "logs"
+    return Path.home() / ".devassist" / "logs"
+
 
 def setup_logging(log_dir: Path | None = None, level: int = logging.INFO) -> Path:
-    """
-    Set up logging for the application.
+    """Configure the root logger to write to a rotating file. Never to stdout.
+
+    Stdout is reserved for the JSON-RPC stream on the stdio transport, so any
+    StreamHandler bound to sys.stdout would corrupt protocol frames. This
+    function defensively removes existing root handlers before attaching the
+    file handler.
 
     Args:
-        log_dir: Optional directory to store log files. If None, logs will be stored in a temporary directory.
-        level: Logging level (e.g., logging.INFO, logging.DEBUG).
+        log_dir: Override the log directory. Falls back to DEVASSIST_LOG_DIR,
+            then %LOCALAPPDATA%\\DevAssist\\logs on Windows, then
+            ~/.devassist/logs.
+        level: Root logger level.
+
     Returns:
-        The directory where log files are stored.
+        The absolute path to the log file.
     """
+    resolved = (log_dir or _default_log_dir()).resolve()
+    resolved.mkdir(parents=True, exist_ok=True)
+    log_file = resolved / "devassist.log"
 
-    if log_dir is None:
-        log_dir = Path(tempfile.mkdtemp(prefix="devassist_logs_"))
-    else:
-        log_dir.mkdir(parents=True, exist_ok=True)
-
-    log_file = log_dir / "devassist.log"
-
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        handlers=[
-            RotatingFileHandler(log_file, maxBytes=1024*1024, backupCount=5),
-            logging.StreamHandler(sys.stdout)
-        ]
+    handler = RotatingFileHandler(
+        log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+    )
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
     )
 
-    logging.info(f"Logging initialized. Log file: {log_file}")
-    return log_dir
+    root = logging.getLogger()
+    for existing in list(root.handlers):
+        root.removeHandler(existing)
+    root.addHandler(handler)
+    root.setLevel(level)
+
+    return log_file
