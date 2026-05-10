@@ -154,4 +154,4 @@ DevAssist/
 
 ## License
 
-Course project — no license declared.
+MIT — see [LICENSE](LICENSE).
